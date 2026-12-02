@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Origen de los datos: conciertos.csv y grupos.csv -->
+<festival xmlns="https://cultura.ayto-ejemplo.es/festival"
+          xmlns:con="https://cultura.ayto-ejemplo.es/festival/conciertos"
+          xmlns:gru="https://promotora.ejemplo.es/grupos"
+          edicion="2026">
+    <con:conciertos codigo="C01" fecha="2026-07-10">
+        <con:nombre>Noche de Rock</con:nombre>
+        <con:hora>22:00</con:hora>
+        <con:escenario>Plaza Mayor</con:escenario>
+        <con:preio>12.00</con:preio>
+        <con:observaciones>Apertura de puertas a las 21:00</con:observaciones>
+
+        <gru:grupo codigo="G02">
+            <gru:nombre>Los Voltios</gru:nombre>
+            <gru:estilo>Rock</gru:estilo>
+            <gru:componentes>4</gru:componentes>
+            <gru:emai>voltios@example.com</gru:emai>
+            <gru:blacline>si</gru:blacline>
+        </gru:grupo>
+
+   </con:concierto>
+
+    <con:conciertos codigo="C02" fecha="2026-07-11">
+        <con:nombre>Jazz en el parque</con:nombre>
+        <con:hora>21:30</con:hora>
+        <con:escenario>Parque del rio</con:escenario>
+        <con:preio>8</con:preio>
+        <con:observaciones></con:observaciones>
+
+        <gru:grupo codigo="G01">
+            <gru:nombre>Blue Notes Trío</gru:nombre>
+            <gru:estilo>jazz</gru:estilo>
+            <gru:componentes>3</gru:componentes>
+            <gru:emai>bluenotes@example.com</gru:emai>
+            <gru:blacline>no</gru:blacline>
+        </gru:grupo>        
+    </con:concierto>
+
+    <con:conciertos codigo="C03" fecha="2026-07-12">
+        <con:nombre>Flamenco y fusión</con:nombre>
+        <con:hora>22:30</con:hora>
+        <con:escenario>Plaza Mayor</con:escenario>
+        <con:preio>15.00</con:preio>
+        <con:observaciones>Menores de edad -16 acompañados</con:observaciones>
+
+        <gru:grupo codigo="G03">
+            <gru:nombre>Alba y Compás</gru:nombre>
+            <gru:estilo>Flamenco</gru:estilo>
+            <gru:componentes>5</gru:componentes>
+            <gru:emai>albacompas@example.com</gru:emai>
+            <gru:blacline>si</gru:blacline>
+        </gru:grupo>        
+    </con:concierto>
+
+      <con:conciertos codigo="C04" fecha="2026-07-13">
+        <con:nombre>Rock acústico</con:nombre>
+        <con:hora>21:00</con:hora>
+        <con:escenario>Auditorio</con:escenario>
+        <con:preio>10.00</con:preio>
+        <con:observaciones>Aforo limitado</con:observaciones>
+
+        <gru:grupo codigo="G02">
+            <gru:nombre>Los Voltios</gru:nombre>
+            <gru:estilo>Rock</gru:estilo>
+            <gru:componentes>4</gru:componentes>
+            <gru:emai>voltios@example.com</gru:emai>
+            <gru:blacline>si</gru:blacline>
+        </gru:grupo>     
+    </con:concierto>
+</festival>  
