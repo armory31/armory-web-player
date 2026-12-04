@@ -1,4 +1,4 @@
-import { getVersion } from "@tauri-apps/api/app";
+import { isTauri } from "@/lib/platform";
 import type { Lyrics } from "@/lib/lyrics/types";
 import { parseLRC } from "@/lib/lyrics/parse-lrc";
 import { romanizedArtist } from "@/lib/lyrics/match";
@@ -44,7 +44,10 @@ async function headers(): Promise<Record<string, string>> {
   if (cachedHeaders) return cachedHeaders;
   let version = "";
   try {
-    version = ` v${await getVersion()}`;
+    if (isTauri()) {
+      const { getVersion } = await import("@tauri-apps/api/app");
+      version = ` v${await getVersion()}`;
+    }
   } catch {
     /* not running under Tauri */
   }

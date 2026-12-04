@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { invoke, isTauri } from "@/lib/platform";
-import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 
 type YtdlpState = {
@@ -35,20 +34,21 @@ export function useYtdlpSetup(): void {
       });
     };
 
-    void listen<YtdlpState>("ytdlp-state", (e) => {
-      const { phase, message } = e.payload;
-      if (phase === "downloading") {
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<YtdlpState>("ytdlp-state", (e) => {
+        const { phase, message } = e.payload;
+        if (phase === "downloading") {
         sawDownloadRef.current = true;
         toast.loading("Preparando el motor de audio (descargando yt-dlp)…", {
           id: TOAST_ID,
           duration: Infinity,
         });
-      } else if (phase === "ready") {
-        if (sawDownloadRef.current) {
-          sawDownloadRef.current = false;
-          toast.success("Motor de audio listo", { id: TOAST_ID, duration: 4000 });
-        }
-      } else if (phase === "error") {
+        } else if (phase === "ready") {
+          if (sawDownloadRef.current) {
+            sawDownloadRef.current = false;
+            toast.success("Motor de audio listo", { id: TOAST_ID, duration: 4000 });
+          }
+        } else if (phase === "error") {
         sawDownloadRef.current = false;
         toast.error("No se pudo descargar yt-dlp. La reproducción no funcionará.", {
           id: TOAST_ID,
@@ -60,9 +60,9 @@ export function useYtdlpSetup(): void {
               runYtdlpCommand("ensure_ytdlp");
             },
           },
-        });
-      }
-    }).then((un) => {
+          });
+        }
+      }).then((un) => {
       if (cancelled) {
         un();
         return;

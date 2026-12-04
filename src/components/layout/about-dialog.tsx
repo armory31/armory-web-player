@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { isTauri } from "@/lib/platform";
 import { IconCheck, IconMugFilled, IconX } from "@tabler/icons-react";
 import {
   Dialog,
@@ -65,14 +64,23 @@ export function AboutDialog({
   const [version, setVersion] = useState<string>("");
 
   useEffect(() => {
-    if (!open) return;
-    getVersion()
-      .then(setVersion)
-      .catch(() => setVersion(""));
+    if (!open || !isTauri()) return;
+    void import("@tauri-apps/api/app")
+      .then(({ getVersion }) =>
+        getVersion()
+          .then(setVersion)
+          .catch(() => setVersion("")),
+      );
   }, [open]);
 
   const link = (url: string) => () => {
-    void openUrl(url);
+    if (!isTauri()) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    void import("@tauri-apps/plugin-opener").then(({ openUrl }) =>
+      openUrl(url),
+    );
   };
 
   return (

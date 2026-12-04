@@ -6,8 +6,8 @@ import {
   useState,
 } from "react";
 import { invoke, isTauri } from "@/lib/platform";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { openUrl } from "@tauri-apps/plugin-opener";
+
+type UnlistenFn = () => void;
 import { toast } from "sonner";
 import { IconLoader2, IconRefresh } from "@tabler/icons-react";
 import { IconPlugConnectedXFilled } from "@/components/shared/filled-icons";
@@ -146,8 +146,12 @@ function LastfmSection() {
   const beginConnect = async () => {
     try {
       const { token, authUrl } = await invoke<BeginAuth>("lastfm_begin_auth");
-      if (isTauri()) await openUrl(authUrl);
-      else window.open(authUrl, "_blank", "noopener,noreferrer");
+      if (isTauri()) {
+        const { openUrl } = await import("@tauri-apps/plugin-opener");
+        await openUrl(authUrl);
+      } else {
+        window.open(authUrl, "_blank", "noopener,noreferrer");
+      }
       setPhase("awaiting");
       void pollForApproval(token);
     } catch (e) {
@@ -281,12 +285,14 @@ function LibrarySyncSection() {
     if (!isTauri()) return;
     let cancelled = false;
     let unlisten: UnlistenFn | undefined;
-    void listen<SyncProgress>("sync_progress", (event) => {
-      setProgress(event.payload);
-    }).then((stopListening) => {
-      if (cancelled) stopListening();
-      else unlisten = stopListening;
-    });
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<SyncProgress>("sync_progress", (event) => {
+        setProgress(event.payload);
+      }).then((stopListening) => {
+        if (cancelled) stopListening();
+        else unlisten = stopListening;
+      }),
+    );
     return () => {
       cancelled = true;
       unlisten?.();

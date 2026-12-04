@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { listen } from "@tauri-apps/api/event";
 import { invoke, isTauri } from "@/lib/platform";
 import { toast } from "sonner";
 import { useLibrary } from "@/hooks/useLibrary";
@@ -720,15 +719,17 @@ export function useAudioEngine() {
     if (!isTauri()) return;
     let cancelled = false;
     let dispose: (() => void) | undefined;
-    void listen<string>("tray-action", (e) => {
-      const store = usePlaybackStore.getState();
-      if (e.payload === "play_pause") store.toggle();
-      else if (e.payload === "prev") store.prev();
-      else if (e.payload === "next") store.next();
-    }).then((un) => {
-      if (cancelled) un();
-      else dispose = un;
-    });
+    void (async () => {
+      const { listen } = await import("@tauri-apps/api/event");
+      const unlisten = await listen<string>("tray-action", (e) => {
+        const store = usePlaybackStore.getState();
+        if (e.payload === "play_pause") store.toggle();
+        else if (e.payload === "prev") store.prev();
+        else if (e.payload === "next") store.next();
+      });
+      if (cancelled) unlisten();
+      else dispose = unlisten;
+    })();
     return () => {
       cancelled = true;
       dispose?.();
@@ -743,7 +744,9 @@ export function useAudioEngine() {
     if (!isTauri()) return;
     let cancelled = false;
     let dispose: (() => void) | undefined;
-    void listen<{ action: string; position?: number }>("media-control", (e) => {
+    void (async () => {
+      const { listen } = await import("@tauri-apps/api/event");
+      const unlisten = await listen<{ action: string; position?: number }>("media-control", (e) => {
       const store = usePlaybackStore.getState();
       switch (e.payload.action) {
         case "play":
@@ -787,10 +790,10 @@ export function useAudioEngine() {
           break;
         }
       }
-    }).then((un) => {
-      if (cancelled) un();
-      else dispose = un;
-    });
+      });
+      if (cancelled) unlisten();
+      else dispose = unlisten;
+    })();
     return () => {
       cancelled = true;
       dispose?.();

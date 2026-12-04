@@ -1,4 +1,4 @@
-import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { isTauri } from "@/lib/platform";
 import type { ShelfItem, ShelfMore, Thumbnail } from "./types";
 
 export type YtNode = Record<string, any>;
@@ -95,11 +95,21 @@ export async function innertubePost(
   const visitorHeader: Record<string, string> = visitor
     ? { "X-Goog-Visitor-Id": visitor }
     : {};
-  const res = await tauriFetch(url, {
-    method: "POST",
-    headers: { ...BASE_HEADERS, ...visitorHeader },
-    body: JSON.stringify({ context: buildContext(), ...body }),
-  });
+  let res: Response;
+  if (isTauri()) {
+    const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
+    res = await tauriFetch(url, {
+      method: "POST",
+      headers: { ...BASE_HEADERS, ...visitorHeader },
+      body: JSON.stringify({ context: buildContext(), ...body }),
+    });
+  } else {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { ...BASE_HEADERS, ...visitorHeader },
+      body: JSON.stringify({ context: buildContext(), ...body }),
+    });
+  }
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");

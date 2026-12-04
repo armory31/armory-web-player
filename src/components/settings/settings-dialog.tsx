@@ -1,5 +1,4 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "@/lib/platform";
 import {
   IconAdjustmentsFilled,
@@ -58,9 +57,12 @@ export function SettingsDialog() {
       if (open) setVersion("");
       return;
     }
-    getVersion()
-      .then(setVersion)
-      .catch(() => setVersion(""));
+    void import("@tauri-apps/api/app")
+      .then(({ getVersion }) =>
+        getVersion()
+          .then(setVersion)
+          .catch(() => setVersion("")),
+      );
   }, [open]);
 
   return (

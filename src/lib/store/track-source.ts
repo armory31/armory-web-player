@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { emit } from "@tauri-apps/api/event";
 import { isTauri } from "@/lib/platform";
 import { isFloatingPlayerWindow } from "@/lib/floating-player";
 import { dropLegacyLocalStorageKey, safeIdbStorage } from "./idb-storage";
@@ -114,18 +113,22 @@ export function initFloatingTrackSourceBridge(): void {
   if (!isTauri()) return;
   useTrackSourceStore.setState({
     setAlternate: (knownId, kind, altId) => {
-      void emit("track-source:action", {
-        type: "setAlternate",
-        knownId,
-        kind,
-        altId,
+      void import("@tauri-apps/api/event").then(({ emit }) => {
+        void emit("track-source:action", {
+          type: "setAlternate",
+          knownId,
+          kind,
+          altId,
+        });
       });
     },
     setSelected: (id, selected) => {
-      void emit("track-source:action", {
-        type: "setSelected",
-        id,
-        selected,
+      void import("@tauri-apps/api/event").then(({ emit }) => {
+        void emit("track-source:action", {
+          type: "setSelected",
+          id,
+          selected,
+        });
       });
     },
   });

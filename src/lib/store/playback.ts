@@ -4,7 +4,6 @@ import {
   persist,
   type StateStorage,
 } from "zustand/middleware";
-import { emit } from "@tauri-apps/api/event";
 import { isTauri } from "@/lib/platform";
 import type { ShelfItem, Thumbnail } from "@/lib/innertube/types";
 import { isFloatingPlayerWindow } from "@/lib/floating-player";
@@ -577,7 +576,11 @@ export function currentTrack(state: PlaybackState): QueueTrack | undefined {
 export function initFloatingPlaybackBridge(): void {
   if (!isFloatingPlayerWindow()) return;
   const sendAction = (action: Record<string, unknown>) => {
-    if (isTauri()) void emit("playback:action", action);
+    if (isTauri()) {
+      void import("@tauri-apps/api/event").then(({ emit }) => {
+        void emit("playback:action", action);
+      });
+    }
   };
   usePlaybackStore.setState({
     toggle: () => sendAction({ type: "toggle" }),

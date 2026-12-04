@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { emit } from "@tauri-apps/api/event";
 import { invoke, isTauri } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { isFloatingPlayerWindow } from "@/lib/floating-player";
@@ -36,7 +35,11 @@ export function EntityLink({ to, id, event, className, children }: Props) {
         type="button"
         className={cls}
         onClick={() => {
-          if (isTauri()) void emit(event, { id });
+          if (isTauri()) {
+            void import("@tauri-apps/api/event").then(({ emit }) =>
+              emit(event, { id }),
+            );
+          }
           // Best-effort: the command might not be registered in older
           // builds, and the navigation still lands either way.
           void invoke("focus_main_window").catch(() => {});

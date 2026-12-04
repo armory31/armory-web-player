@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { emit, listen } from "@tauri-apps/api/event";
 import { isTauri } from "@/lib/platform";
 import { usePlaybackStore } from "@/lib/store/playback";
 import { useTrackSourceStore, type SourceKind } from "@/lib/store/track-source";
@@ -127,7 +126,12 @@ export function FloatingPlayerSync() {
   // through IPC 4 times a second.
   useEffect(() => {
     if (!isTauri()) return;
-    const unsubP = usePlaybackStore.subscribe((curr, prev) => {
+    let cancelled = false;
+    let unsubP: (() => void) | undefined;
+    let unsubT: (() => void) | undefined;
+    void import("@tauri-apps/api/event").then(({ emit }) => {
+      if (cancelled) return;
+      unsubP = usePlaybackStore.subscribe((curr, prev) => {
       if (transportChanged(prev, curr)) {
         void emit("playback:transport", buildTransportSnapshot(curr));
       }
@@ -135,7 +139,7 @@ export function FloatingPlayerSync() {
         void emit("playback:queue", buildQueueSnapshot(curr));
       }
     });
-    const unsubT = useTrackSourceStore.subscribe((s) => {
+      unsubT = useTrackSourceStore.subscribe((s) => {
       void emit("track-source:state", { byVideoId: s.byVideoId });
     });
     // Initial broadcast — covers the case where the floating window
@@ -146,9 +150,11 @@ export function FloatingPlayerSync() {
     void emit("track-source:state", {
       byVideoId: useTrackSourceStore.getState().byVideoId,
     });
+    });
     return () => {
-      unsubP();
-      unsubT();
+      cancelled = true;
+      unsubP?.();
+      unsubT?.();
     };
   }, []);
 
@@ -177,8 +183,10 @@ export function FloatingPlayerSync() {
       });
     };
 
-    register(
-      listen<PlaybackAction>("playback:action", (e) => {
+    void import("@tauri-apps/api/event").then(({ emit, listen }) => {
+      if (cancelled) return;
+      register(
+        listen<PlaybackAction>("playback:action", (e) => {
         const a = e.payload;
         const store = usePlaybackStore.getState();
         switch (a.type) {
@@ -260,16 +268,17 @@ export function FloatingPlayerSync() {
       }),
     );
 
-    register(
-      listen("playback:request-snapshot", () => {
+      register(
+        listen("playback:request-snapshot", () => {
         const s = usePlaybackStore.getState();
         void emit("playback:transport", buildTransportSnapshot(s));
         void emit("playback:queue", buildQueueSnapshot(s));
         void emit("track-source:state", {
           byVideoId: useTrackSourceStore.getState().byVideoId,
         });
-      }),
-    );
+        }),
+      );
+    });
 
     return () => {
       cancelled = true;
@@ -282,6 +291,7 @@ export function FloatingPlayerSync() {
 
 export function FloatingPlayerSyncReceiver() {
   useEffect(() => {
+    if (!isTauri()) return;
     let cancelled = false;
     const unlistens: Array<() => void> = [];
     const register = (p: Promise<() => void>) => {
@@ -291,8 +301,10 @@ export function FloatingPlayerSyncReceiver() {
       });
     };
 
-    register(
-      listen<TransportSnapshot>("playback:transport", (e) => {
+    void import("@tauri-apps/api/event").then(({ emit, listen }) => {
+      if (cancelled) return;
+      register(
+        listen<TransportSnapshot>("playback:transport", (e) => {
         // Merge — preserves the action overrides installed by
         // `playback.ts` for the floating window.
         usePlaybackStore.setState(e.payload);
@@ -320,7 +332,8 @@ export function FloatingPlayerSyncReceiver() {
     // where the floater opened after the relevant state already
     // happened in the main window (e.g. user already had a track
     // playing when they switched to floating mode).
-    void emit("playback:request-snapshot", {});
+      void emit("playback:request-snapshot", {});
+    });
 
     return () => {
       cancelled = true;

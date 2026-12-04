@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { invoke, isTauri } from "@/lib/platform";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+
+type UnlistenFn = () => void;
 import { useAuth } from "@/hooks/useAuth";
 import { db } from "@/firebase/config";
 import { getCurrentUser } from "@/firebase/auth";
@@ -13,9 +14,11 @@ export function listenSyncProgress(
   listener: SyncProgressListener,
 ): Promise<UnlistenFn> {
   if (!isTauri()) return Promise.resolve(() => {});
-  return listen<SyncProgress>("sync_progress", (event) => {
-    listener(event.payload);
-  });
+  return import("@tauri-apps/api/event").then(({ listen }) =>
+    listen<SyncProgress>("sync_progress", (event) => {
+      listener(event.payload);
+    }),
+  );
 }
 
 export async function syncLibraryNow(): Promise<void> {

@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke, isTauri } from "@/lib/platform";
-import { getVersion } from "@tauri-apps/api/app";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { ArrowLeftIcon, ArrowRightIcon, MoreHorizontalIcon } from "lucide-react";
 import {
   IconBugFilled,
@@ -93,31 +90,44 @@ export function TopBar() {
     if (!IS_TAURI || IS_MAC) return;
     let cancelled = false;
     let unlisten: (() => void) | undefined;
-    const win = getCurrentWindow();
-    win.isMaximized().then((m) => {
+    let win:
+      | {
+          isMaximized: () => Promise<boolean>;
+          onResized: (handler: () => void) => Promise<() => void>;
+        }
+      | undefined;
+    void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
+      win = getCurrentWindow();
+      win.isMaximized().then((m) => {
       if (!cancelled) setMaximized(m);
     });
     // Mirrors the cancelled-flag pattern used in audio-engine / app-shell:
     // `.onResized` is async, so its `.then` may resolve AFTER cleanup ran
     // in StrictMode's mount → unmount → remount cycle. Without the flag the
     // listener leaks twice and we get duplicated maximized-state updates.
-    win
-      .onResized(() => {
-        win.isMaximized().then((m) => {
-          if (!cancelled) setMaximized(m);
-        });
-      })
+      win
+        .onResized(() => {
+          win?.isMaximized().then((m) => {
+            if (!cancelled) setMaximized(m);
+          });
+        })
       .then((u) => {
         if (cancelled) u();
         else unlisten = u;
       });
+    });
     return () => {
       cancelled = true;
       unlisten?.();
     };
   }, []);
 
-  const win = () => isTauri() ? getCurrentWindow() : null;
+  const win = () => {
+    if (!isTauri()) return Promise.resolve(null);
+    return import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
+      getCurrentWindow(),
+    );
+  };
 
   return (
     <>
@@ -246,7 +256,7 @@ export function TopBar() {
         >
           <button
             type="button"
-            onClick={() => win()?.minimize()}
+            onClick={() => { void win().then((w) => w?.minimize()); }}
             aria-label="Minimizar"
             className="flex h-full w-11 items-center justify-center text-foreground/85 transition-colors hover:bg-titlebar-hover"
           >
@@ -254,7 +264,7 @@ export function TopBar() {
           </button>
           <button
             type="button"
-            onClick={() => win()?.toggleMaximize()}
+            onClick={() => { void win().then((w) => w?.toggleMaximize()); }}
             aria-label={maximized ? "Restaurar" : "Maximizar"}
             className="flex h-full w-11 items-center justify-center text-foreground/85 transition-colors hover:bg-titlebar-hover"
           >
@@ -262,7 +272,7 @@ export function TopBar() {
           </button>
           <button
             type="button"
-            onClick={() => win()?.close()}
+            onClick={() => { void win().then((w) => w?.close()); }}
             aria-label="Cerrar"
             className="flex h-full w-11 items-center justify-center text-foreground/85 transition-colors hover:bg-[#c42b1c] hover:text-white"
           >
@@ -373,7 +383,12 @@ function ReportIssueDialog({
     if (!body.trim()) return;
     let version = "unknown";
     try {
-      version = isTauri() ? await getVersion() : "unknown";
+      if (isTauri()) {
+        const { getVersion } = await import("@tauri-apps/api/app");
+        version = await getVersion();
+      } else {
+        version = "unknown";
+      }
     } catch {
       /* non-Tauri context (plain vite dev) — keep "unknown" */
     }
@@ -388,6 +403,7 @@ function ReportIssueDialog({
     if (title.trim()) params.set("title", title.trim());
     try {
       if (isTauri()) {
+        const { openUrl } = await import("@tauri-apps/plugin-opener");
         await openUrl(`${REPO_ISSUES_URL}?${params}`);
       } else {
         window.open(`${REPO_ISSUES_URL}?${params}`, "_blank", "noopener,noreferrer");

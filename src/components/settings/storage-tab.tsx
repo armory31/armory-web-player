@@ -8,7 +8,6 @@ import {
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke, isTauri } from "@/lib/platform";
-import { relaunch } from "@tauri-apps/plugin-process";
 // Filled Tabler glyphs for anything sitting on a settings tile or a
 // stat card; plain ones for the controls (sorting, chevrons, spinners),
 // which read as affordances rather than marks.
@@ -170,7 +169,11 @@ function CacheFolderGroup() {
         action: {
           label: "Reiniciar ahora",
           onClick: () => {
-            if (isTauri()) void relaunch();
+            if (isTauri()) {
+              void import("@tauri-apps/plugin-process").then(({ relaunch }) =>
+                relaunch(),
+              );
+            }
           },
         },
       });

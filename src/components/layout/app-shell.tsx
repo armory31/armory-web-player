@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { invoke, isTauri } from "@/lib/platform";
-import { listen } from "@tauri-apps/api/event";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { TopBar } from "@/components/layout/top-bar";
@@ -148,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!isTauri()) return;
     let cancelled = false;
     let dispose: (() => void) | undefined;
-    void listen("player-window-closed", () => {
+    void import("@tauri-apps/api/event").then(({ listen }) => listen("player-window-closed", () => {
       // Skip the revert when WE closed the window programmatically (queue
       // emptied) rather than the user clicking X.
       if (suppressRevertRef.current) {
@@ -164,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }).then((un) => {
       if (cancelled) un();
       else dispose = un;
-    });
+    }));
     return () => {
       cancelled = true;
       dispose?.();
@@ -180,7 +179,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     let cancelled = false;
     const disposers: (() => void)[] = [];
     const bind = <T,>(event: string, run: (payload: T) => void) => {
-      void listen<T>(event, (e) => run(e.payload)).then((un) => {
+      void import("@tauri-apps/api/event").then(({ listen }) => listen<T>(event, (e) => run(e.payload))).then((un) => {
         if (cancelled) un();
         else disposers.push(un);
       });

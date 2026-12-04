@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "@/lib/platform";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -44,9 +43,11 @@ export const useWhatsNewStore = create<State>()(
  * app version predates the entries, so this lands on the latest.
  */
 export async function openWhatsNew(version?: string): Promise<void> {
-  const v =
-    version ??
-    (isTauri() ? await getVersion().catch(() => null) : null);
+  let v = version;
+  if (!v && isTauri()) {
+    const { getVersion } = await import("@tauri-apps/api/app");
+    v = await getVersion().catch(() => null);
+  }
   const entry = (v ? whatsNewFor(v) : undefined) ?? WHATS_NEW[0];
   if (!entry) return;
   useWhatsNewStore.getState().show(entry.version);
@@ -70,15 +71,17 @@ export function useWhatsNewOnUpdate(): void {
   useEffect(() => {
     if (import.meta.env.DEV || !isTauri()) return;
     let cancelled = false;
-    void getVersion()
-      .then((current) => {
+    void import("@tauri-apps/api/app").then(({ getVersion }) =>
+      getVersion()
+        .then((current) => {
         if (cancelled) return;
         const store = useWhatsNewStore.getState();
         if (store.lastSeenVersion === current) return;
         if (whatsNewFor(current)) store.show(current);
         store.setLastSeen(current);
-      })
-      .catch(() => {});
+        })
+        .catch(() => {})
+    );
     return () => {
       cancelled = true;
     };

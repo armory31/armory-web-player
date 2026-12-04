@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { ThemeProvider } from "next-themes";
 import { invoke, isTauri } from "@/lib/platform";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { persistQueryClientRestore } from "@tanstack/react-query-persist-client";
 import { PinIcon } from "lucide-react";
@@ -124,9 +123,12 @@ function FloatingTitleBar() {
   // and whenever the toggle flips.
   useEffect(() => {
     if (!isTauri()) return;
-    void getCurrentWindow()
-      .setAlwaysOnTop(pinned)
-      .catch((e) => console.error("[floating] setAlwaysOnTop failed:", e));
+    void import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) =>
+        getCurrentWindow()
+          .setAlwaysOnTop(pinned)
+          .catch((e) => console.error("[floating] setAlwaysOnTop failed:", e)),
+      );
   }, [pinned]);
 
   return (

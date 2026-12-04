@@ -1,4 +1,4 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isTauri } from "@/lib/platform";
 
 type ResizeDirection =
   | "North"
@@ -61,11 +61,15 @@ export function WindowResizeHandles({
           onMouseDown={(event) => {
             if (event.button !== 0) return;
             event.preventDefault();
-            void getCurrentWindow()
-              .startResizeDragging(direction)
-              .catch((error) => {
-                console.error("[window] startResizeDragging failed:", error);
-              });
+            if (!isTauri()) return;
+            void import("@tauri-apps/api/window")
+              .then(({ getCurrentWindow }) =>
+                getCurrentWindow()
+                  .startResizeDragging(direction)
+                  .catch((error) => {
+                    console.error("[window] startResizeDragging failed:", error);
+                  }),
+              );
           }}
         />
       ))}

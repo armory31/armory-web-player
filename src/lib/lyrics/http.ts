@@ -1,4 +1,3 @@
-import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { isTauri } from "@/lib/platform";
 
 /**
@@ -135,6 +134,7 @@ export async function lyricsFetch(
 ): Promise<Response> {
   try {
     if (isTauri()) {
+      const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
       return await tauriFetch(url, {
         method: body === undefined ? "GET" : "POST",
         headers,

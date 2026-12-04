@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { isTauri } from "@/lib/platform";
 import {
   IconAlertTriangle,
@@ -411,11 +410,15 @@ function NoteText({ text }: { text: string }) {
           <button
             key={i}
             type="button"
-            onClick={() =>
-              isTauri()
-                ? void openUrl(url)
-                : window.open(url, "_blank", "noopener,noreferrer")
-            }
+            onClick={() => {
+              if (isTauri()) {
+                void import("@tauri-apps/plugin-opener").then(({ openUrl }) =>
+                  openUrl(url),
+                );
+              } else {
+                window.open(url, "_blank", "noopener,noreferrer");
+              }
+            }}
             className="cursor-pointer text-acc1 underline-offset-2 hover:underline"
           >
             {md ? md[1] : part.replace(/^https?:\/\//, "")}

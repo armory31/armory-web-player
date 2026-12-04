@@ -1,4 +1,4 @@
-import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
+import { isTauri } from "@/lib/platform";
 
 /**
  * `armory://` links (plus the legacy `ytubic://` scheme). Both schemes are
@@ -80,7 +80,9 @@ export function listenDeepLinks(
     }
   };
   void (async () => {
+    if (!isTauri()) return;
     try {
+      const { getCurrent, onOpenUrl } = await import("@tauri-apps/plugin-deep-link");
       const start = await getCurrent();
       if (!disposed && start) {
         start.forEach((u) => seen.add(u));

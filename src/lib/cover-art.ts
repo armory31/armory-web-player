@@ -1,4 +1,3 @@
-import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { invoke, isTauri } from "@/lib/platform";
 import { createStore, del, entries, get, set } from "idb-keyval";
 
@@ -177,15 +176,19 @@ export async function lookupITunesCover(
 
       const term = encodeURIComponent(`${artist} ${title}`);
       const url = `https://itunes.apple.com/search?term=${term}&entity=song&limit=1`;
-      const res = isTauri()
-        ? await tauriFetch(url, {
-            method: "GET",
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-          })
-        : await fetch(url, {
-            method: "GET",
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-          });
+      let res: Response;
+      if (isTauri()) {
+        const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
+        res = await tauriFetch(url, {
+          method: "GET",
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+      } else {
+        res = await fetch(url, {
+          method: "GET",
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+      }
       if (!res.ok) {
         // Don't cache transient HTTP failures.
         return null;
@@ -245,6 +248,7 @@ export async function downloadCover(
 ): Promise<string> {
   const urls = candidates.filter((u): u is string => !!u);
   if (urls.length === 0) throw new Error("no cover art available");
+  if (!isTauri()) return urls[0];
   let lastError: unknown = null;
   for (const url of urls) {
     try {
@@ -260,6 +264,7 @@ const diskCacheMemo = new Map<string, string>();
 const diskCacheInflight = new Map<string, Promise<string>>();
 
 export async function cacheCoverToDisk(url: string): Promise<string> {
+  if (!isTauri()) return url;
   const memo = diskCacheMemo.get(url);
   if (memo) return memo;
 
